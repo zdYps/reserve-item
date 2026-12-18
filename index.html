@@ -53,7 +53,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
   <header class="head">
     <h1>예약 단말 목록</h1>
     <span class="sync" id="sync" hidden><i></i><span id="syncT">불러오는 중…</span></span>
-    <button class="pinb" id="pinBtn" aria-label="PIN 변경">🔒 PIN 변경</button>
+    <span class="hbtns"><button class="pinb homeb" id="homeBtn" hidden>＋ 홈 화면</button><button class="pinb" id="pinBtn" aria-label="PIN 변경">🔒 PIN 변경</button></span>
   </header>
   <section class="sum">
     <div><span>대기 중</span><b id="sWait">0</b></div>
@@ -356,6 +356,11 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
   </div>
 </section>
 <style>
+.hbtns{display:flex;gap:6px;flex:none}.homeb{color:var(--pri);border-color:var(--pri-bg);background:var(--pri-bg)}
+.hs-step{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.hs-step:last-of-type{border-bottom:none}
+.hs-n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.hs-step b{display:block;font-size:15px;margin-bottom:2px}.hs-step small{color:var(--sub);font-size:13px;line-height:1.5}
+.hs-ic{display:inline-flex;vertical-align:-4px;border:1px solid var(--line);border-radius:6px;padding:2px 4px;margin:0 2px;color:var(--blue)}
 .pinb{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;min-height:34px;white-space:nowrap}
 .lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 .lock[hidden]{display:none!important}
@@ -395,6 +400,23 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
     <div class="cal" id="rdCal"></div>
     <input type="hidden" id="f_rdD">
     <div class="acts"><button type="button" class="btn n" id="rdLater">날짜는 나중에 정하기</button></div>
+  </div>
+</section>
+<section class="sheet" id="hSheet" aria-label="홈 화면에 추가">
+  <div class="in">
+    <div class="grab"></div>
+    <div class="sh"><h3>홈 화면에 추가하기</h3><button class="x" data-close aria-label="닫기">✕</button></div>
+    <p class="spk-t" id="hsIntro">아이폰은 보안 정책상 버튼 한 번으로 바로 추가할 수 없어요. 아래 3단계만 따라 하면 앱처럼 쓸 수 있어요.</p>
+    <div id="hsIos">
+      <div class="hs-step"><span class="hs-n">1</span><div><b>공유 버튼 누르기</b><small>사파리 아래쪽(또는 주소창 옆)의 <span class="hs-ic"><svg width="14" height="16" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V1M3.5 4.5 7 1l3.5 3.5"/><path d="M4.5 7H2a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H9.5"/></svg></span> 공유 버튼을 눌러요. 안 보이면 <b style="display:inline">⋯</b> 버튼을 누른 뒤 '공유'를 골라요.</small></div></div>
+      <div class="hs-step"><span class="hs-n">2</span><div><b>'홈 화면에 추가' 고르기</b><small>목록을 아래로 내리면 '홈 화면에 추가'가 있어요.</small></div></div>
+      <div class="hs-step"><span class="hs-n">3</span><div><b>오른쪽 위 '추가' 누르기</b><small>이름은 '예약 단말'로 채워져 있어요. 혁신본점 아이콘이 홈 화면에 생겨요.</small></div></div>
+    </div>
+    <div id="hsAnd" hidden>
+      <div class="hs-step"><span class="hs-n">1</span><div><b>크롬 오른쪽 위 ⋮ 메뉴 누르기</b><small>주소창 오른쪽 끝의 점 세 개 버튼이에요.</small></div></div>
+      <div class="hs-step"><span class="hs-n">2</span><div><b>'홈 화면에 추가' 누르기</b><small>'앱 설치'로 보일 수도 있어요. 그다음 '추가'를 누르면 끝이에요.</small></div></div>
+    </div>
+    <div class="acts"><button type="button" class="btn p" data-close>확인</button></div>
   </div>
 </section>
 <div class="toast" id="toast"></div>
@@ -1045,6 +1067,11 @@ $('pinBtn').onclick=async()=>{
   catch(e){toast('저장소에 연결하지 못했어요')}
 };
 const HK='reserve-haspin';
+/* ---- 홈 화면에 추가 안내 (이미 홈 화면 앱으로 열었으면 숨김) ---- */
+{const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ const isAnd=/Android/i.test(navigator.userAgent);
+ if(!standalone){$('homeBtn').hidden=false}
+ $('homeBtn').onclick=()=>{$('hsIos').hidden=isAnd;$('hsAnd').hidden=!isAnd;if(isAnd)$('hsIntro').textContent='아래 2단계만 따라 하면 앱처럼 쓸 수 있어요.';openSheet('hSheet')};}
 (async()=>{
   if(API_URL.indexOf('https://script.google.com/')!==0){lkMsg('저장소 주소(API_URL)가 아직 입력되지 않았어요.');return}
   /* 전에 이 기기에서 연 적이 있으면 숫자판을 바로 보여주고, 서버 확인은 뒤에서 함께 진행 */
