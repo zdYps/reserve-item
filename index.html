@@ -183,7 +183,7 @@ textarea.inp{resize:vertical;min-height:80px;line-height:1.5}
 .cc.on{border:2px solid var(--pri);background:var(--pri-bg);color:var(--pri);font-weight:700}
 .cc.none.on{border-color:var(--sub);background:var(--bg);color:var(--sub)}
 #f_name,#f_birth,#f_phone2{text-align:center}
-.cks{display:flex;gap:14px}
+.cks{display:flex;gap:14px}.cks2{gap:10px}.cks2 .ck{font-size:12.5px;gap:4px}.cks2 .ck input{width:18px;height:18px}
 .two .lbl,.two .lbl:has(.ck){min-height:24px;align-items:center;margin-bottom:7px}
 .two .ck{min-height:0;font-size:12.5px;gap:4px}.two .ck input{width:17px;height:17px}
 #f_birth:disabled,#f_extra:disabled{opacity:.55}
@@ -287,7 +287,7 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
       <div class="chips eq" id="cContract"></div>
       <input type="hidden" id="f_contract">
 
-      <div class="lbl"><span>요금제</span><label class="ck"><input type="checkbox" id="f_p2on">6개월 후 변경</label></div>
+      <div class="lbl"><span>요금제</span><span class="cks cks2"><label class="ck"><input type="checkbox" id="f_fam">온가족할인30%</label><label class="ck"><input type="checkbox" id="f_p2on">6개월 후 변경</label></span></div>
       <button type="button" class="pickb" id="bPlan"></button>
       <input type="hidden" id="f_plan">
       <div id="subBox" hidden>
@@ -532,7 +532,7 @@ const hasIns=r=>r.ins&&r.ins!=='미가입'&&r.ins!=='선택 안함'&&r.ins!=='�
 const hasCard=r=>r.card&&r.card!=='미사용'&&r.card!=='선택 안함';
 function card(r){
   const subT=x=>!x||x==='선택 안함'?'':'구독 '+x.split(' : ')[0];
-  const tags=[r.ready&&(r.status||'wait')==='wait'?'✓ 기기 준비됨':'',r.contract,r.plan,subT(r.sub),r.plan2?'6개월 후 '+r.plan2:'',r.sub2&&r.sub2!=='선택 안함'?'6개월 후 '+subT(r.sub2):'',r.extra?'추가지원 '+exTxt(r.extra):'',hasIns(r)?'보험 '+r.ins:(r.ins==='미정'?'보험 미정':''),hasCard(r)?r.card:''].filter(Boolean);
+  const tags=[r.ready&&(r.status||'wait')==='wait'?'✓ 기기 준비됨':'',r.contract,r.plan,r.fam?'온가족 '+r.fam:'',subT(r.sub),r.plan2?'6개월 후 '+r.plan2:'',r.sub2&&r.sub2!=='선택 안함'?'6개월 후 '+subT(r.sub2):'',r.extra?'추가지원 '+exTxt(r.extra):'',hasIns(r)?'보험 '+r.ins:(r.ins==='미정'?'보험 미정':''),hasCard(r)?r.card:''].filter(Boolean);
   return '<button class="it" data-id="'+esc(r.id)+'"><div class="r1"><b>'+nameHTML(r.name)+'</b><span class="ph">'+esc(r.phone)+'</span>'+ddTag(r)+'</div>'+
     '<div class="dev">'+esc(r.device)+'</div>'+
     (tags.length?'<div class="tags">'+tags.map(t=>'<span class="tg'+(t.startsWith('보험 ')?' y':t.startsWith('✓')?' rd':t.includes('구독 ')?' sb':'')+'">'+esc(t)+'</span>').join('')+'</div>':'')+
@@ -774,7 +774,7 @@ function openSheet(id){
 }
 function closeSheets(keepDim){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));if(!keepDim)$('dim').hidden=true;$('dConfirm').hidden=true}
 
-const F=['staff','name','birth','phone','phone2','phone2Who','device','contract','plan','sub','plan2','sub2','extra','ins','card','date','memo'];
+const F=['staff','name','birth','phone','phone2','phone2Who','device','contract','plan','fam','sub','plan2','sub2','extra','ins','card','date','memo'];
 const ph8=v=>{const d=String(v||'').replace(/\D/g,'').slice(0,8);return d.length>4?d.slice(0,4)+'-'+d.slice(4):d};
 function syncPhone(){const d=$('f_ph8').value.replace(/\D/g,''),d2=$('f_p2_8').value.replace(/\D/g,'');$('f_phone').value=d?'010-'+ph8(d):'';$('f_phone2').value=d2?'010-'+ph8(d2):''}
 function syncPw(){const v=$('f_phone2Who').value;document.querySelectorAll('[data-pw]').forEach(c=>c.checked=c.dataset.pw===v)}
@@ -785,6 +785,7 @@ function openForm(r,staff){
   F.forEach(k=>$('f_'+k).value=r?(r[k]||''):'');
   $('f_ph8').value=ph8(String((r&&r.phone)||'').replace(/\D/g,'').replace(/^010/,''));$('f_p2_8').value=ph8(String((r&&r.phone2)||'').replace(/\D/g,'').replace(/^010/,''));syncPhone();
   $('f_p2on').checked=!!(r&&r.plan2);
+  $('f_fam').checked=!!(r&&r.fam);
   $('f_ph2on').checked=!!(r&&r.phone2);syncPh2();syncPw();
   $('f_bUnk').checked=!!(r&&r.birth==='알수없음');if(r&&r.birth==='알수없음')$('f_birth').value='';syncBirth();
   $('f_exUnk').checked=!!(r&&r.extra==='미정');if(r&&r.extra==='미정')$('f_extra').value='';syncExtra();
@@ -811,7 +812,7 @@ function openDetail(id){
   const st=r.status||'wait';
   $('dTitle').innerHTML=nameHTML(r.name)+' 고객<span class="st '+st+'">'+({wait:'대기',done:'개통완료',cancel:'취소'})[st]+'</span>';
   const tel=r.phone.replace(/\D/g,'');
-  const items=[['예약일시',fmtAtFull(r.createdAt)],['예약자',r.staff],['전화번호',null],['연락가능번호',null],['생년월일',r.birth],['예약기기',r.device],['약정종류',r.contract],['요금제',r.plan],['구독 혜택',r.sub],['6개월 후 변경',r.plan2],['6개월 후 구독 혜택',r.sub2],['추가지원금',r.extra?exTxt(r.extra):''],['보험상품',(r.ins||'')+(r.insPrice?' (월 '+won(r.insPrice)+')':'')],['제휴카드',r.card],['개통예정일',fmtDate(r.date)+(st==='wait'&&r.date?' · '+ddTag(r).replace(/<[^>]+>/g,''):'')],['비고',r.memo]];
+  const items=[['예약일시',fmtAtFull(r.createdAt)],['예약자',r.staff],['전화번호',null],['연락가능번호',null],['생년월일',r.birth],['예약기기',r.device],['약정종류',r.contract],['요금제',r.plan],['온가족할인',r.fam],['구독 혜택',r.sub],['6개월 후 변경',r.plan2],['6개월 후 구독 혜택',r.sub2],['추가지원금',r.extra?exTxt(r.extra):''],['보험상품',(r.ins||'')+(r.insPrice?' (월 '+won(r.insPrice)+')':'')],['제휴카드',r.card],['개통예정일',fmtDate(r.date)+(st==='wait'&&r.date?' · '+ddTag(r).replace(/<[^>]+>/g,''):'')],['비고',r.memo]];
   $('dBody').innerHTML=items.map(([k,v])=>k==='전화번호'?'<div class="dr"><span>고객전화번호</span><b><a href="tel:'+esc(tel)+'">'+esc(r.phone)+'</a></b></div>':k==='연락가능번호'?(r.phone2?'<div class="dr"><span>연락가능번호</span><b><a href="tel:'+esc(r.phone2.replace(/\D/g,''))+'">'+esc(r.phone2)+'</a>'+(r.phone2Who?' <span style="color:var(--sub);font-weight:600">('+esc(r.phone2Who)+')</span>':'')+'</b></div>':''):'<div class="dr"><span>'+k+'</span><b>'+(v?esc(v):'<span style="color:var(--sub);font-weight:400">-</span>')+'</b></div>').join('');
   $('dStat').innerHTML=st==='wait'
     ?'<button class="btn rdy'+(r.ready?' on':'')+'" data-rdy="1">'+(r.ready?'✓ 기기 준비됨 (해제)':'기기 준비 완료')+'</button><button class="btn g" data-st="done">개통완료 처리</button><button class="btn n" data-st="cancel">예약 취소</button>'
@@ -1006,6 +1007,7 @@ $('form').addEventListener('submit',async e=>{
   const v={};F.forEach(k=>v[k]=$('f_'+k).value.trim());
   if($('f_bUnk').checked)v.birth='알수없음';
   if(!$('f_p2on').checked){v.plan2='';v.sub2=''}
+  v.fam=$('f_fam').checked?'30%':'';
   if($('f_exUnk').checked)v.extra='미정';
   v.name=cleanName(v.name).trim();$('f_name').value=v.name;
   const miss=[['staff','예약직원'],['name','고객명'],['phone','고객전화번호'],['device','예약기기']].filter(([k])=>!v[k]).map(x=>x[1]);
@@ -1055,7 +1057,7 @@ $('dNo').onclick=()=>{$('dConfirm').hidden=true};
 $('dYes').onclick=async()=>{try{await delRow(curId);closeSheets();toast('삭제했어요')}catch(e){toast('삭제하지 못했어요')}};
 $('dCopy').onclick=async()=>{
   const r=rows.find(x=>x.id===curId);if(!r)return;
-  const t=['[예약 단말] '+r.name+' 고객','예약일시: '+fmtAtFull(r.createdAt),'연락처: '+r.phone,r.phone2&&'연락가능번호: '+r.phone2+(r.phone2Who?' ('+r.phone2Who+')':''),r.birth&&'생년월일: '+r.birth,'기기: '+r.device,r.contract&&'약정: '+r.contract,r.plan&&'요금제: '+r.plan,r.sub&&'구독 혜택: '+r.sub,r.plan2&&'6개월 후 변경: '+r.plan2,r.sub2&&'6개월 후 구독 혜택: '+r.sub2,r.extra&&'추가지원금: '+exTxt(r.extra),r.ins&&'보험: '+r.ins,r.card&&'제휴카드: '+r.card,'개통예정일: '+fmtDate(r.date),r.memo&&'비고: '+r.memo,'예약자: '+r.staff].filter(Boolean).join('\n');
+  const t=['[예약 단말] '+r.name+' 고객','예약일시: '+fmtAtFull(r.createdAt),'연락처: '+r.phone,r.phone2&&'연락가능번호: '+r.phone2+(r.phone2Who?' ('+r.phone2Who+')':''),r.birth&&'생년월일: '+r.birth,'기기: '+r.device,r.contract&&'약정: '+r.contract,r.plan&&'요금제: '+r.plan,r.fam&&'온가족할인: '+r.fam,r.sub&&'구독 혜택: '+r.sub,r.plan2&&'6개월 후 변경: '+r.plan2,r.sub2&&'6개월 후 구독 혜택: '+r.sub2,r.extra&&'추가지원금: '+exTxt(r.extra),r.ins&&'보험: '+r.ins,r.card&&'제휴카드: '+r.card,'개통예정일: '+fmtDate(r.date),r.memo&&'비고: '+r.memo,'예약자: '+r.staff].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);toast('복사했어요')}catch(e){toast('복사가 막혀 있어요')}
 };
 
