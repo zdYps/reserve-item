@@ -829,7 +829,30 @@ $('list').addEventListener('click',e=>{if(e.target.closest('#devShare'))shareDev
 $('list').onclick=e=>{const b=e.target.closest('.it');if(b)openDetail(b.dataset.id)};
 $('add').onclick=()=>openSheet('sSheet');
 $('staffPick').innerHTML=STAFF.map(n=>'<button type="button" data-sp="'+esc(n)+'">'+esc(n)+'</button>').join('');
-$('staffPick').onclick=e=>{const b=e.target.closest('[data-sp]');if(b)openForm(null,b.dataset.sp)};
+$('staffPick').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;openForm(null,b.dataset.sp);if(PF){applyPrefill(PF);PF=null}};
+/* ===== 스마트 플래너에서 '예약하기'로 넘어온 내용 채우기 ===== */
+const PFK='reserve-prefill';let PF=null;
+function checkPrefill(){
+  const p=lsGet(PFK,null);if(!p)return;
+  try{localStorage.removeItem(PFK)}catch(e){}
+  if(!p.ts||Date.now()-p.ts>30*60*1000)return; // 30분 지난 내용은 무시
+  PF=p;openSheet('sSheet');toast('스마트 플래너 내용을 불러왔어요. 예약자를 골라주세요');
+}
+function applyPrefill(p){
+  if(p.name)$('f_name').value=cleanName(p.name).trim();
+  if(p.birth)$('f_birth').value=p.birth;
+  if(p.phone8){$('f_ph8').value=ph8(p.phone8);syncPhone()}
+  if(p.dev)fx.dv={...p.dev};
+  if(p.contract)$('f_contract').value=p.contract;
+  if(p.plan)fx.plan=PLANS.find(x=>x.name===p.plan)||{name:p.plan};
+  if(p.plan2){$('f_p2on').checked=true;fx.plan2=PLANS.find(x=>x.name===p.plan2)||{name:p.plan2}}
+  if(p.extra)$('f_extra').value=Number(p.extra).toLocaleString('ko-KR');
+  if(p.insYN==='N'){fx.insYN='N';fx.ins=null}
+  else if(p.insYN==='Y'&&p.ins){fx.insYN='Y';fx.ins=(insOptions(fx.dv)||[]).find(o=>o.n===p.ins)||{n:p.ins,p:p.insPrice||0}}
+  if(p.card)$('f_card').value=p.card;
+  if(p.memo)$('f_memo').value=p.memo;
+  drawForm();
+}
 $('dim').onclick=()=>{if($('pSheet').classList.contains('on'))closePicker();else closeSheets()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeSheets());
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('pSheet').classList.contains('on'))closePicker();else closeSheets()}});
@@ -925,7 +948,7 @@ async function load(){
     if($('dSheet').classList.contains('on')&&curId&&!rows.find(x=>x.id===curId))closeSheets();
   }catch(e){$('warn').textContent='저장소에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';$('warn').hidden=false}
 }
-function subscribe(){load();clearInterval(polling);polling=setInterval(()=>{if(!document.hidden)load()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}
+function subscribe(){checkPrefill();load();clearInterval(polling);polling=setInterval(()=>{if(!document.hidden)load()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}
 
 /* ---- PIN 잠금: 열 때마다 PIN 4자리 확인 (서버에서 확인) ---- */
 const PIN={mode:'',buf:'',first:'',adminV:'',busy:false,hasAdmin:false};
