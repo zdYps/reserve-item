@@ -38,7 +38,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .sum div{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .sum span{display:block;font-size:12px;color:var(--sub)}
 .sum b{font-size:22px;font-variant-numeric:tabular-nums}
-.sum .t b{color:var(--pri)}.sum .l b{color:var(--red)}
+.sum .t b{color:var(--pri)}.sum .r b{color:var(--ok)}.sum .l b{color:var(--red)}
 .tabs{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}
 .tab{flex:1 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 10px;font-weight:600;font-size:13.5px;min-height:40px;white-space:nowrap}
 .tab small{margin-left:2px}
@@ -57,10 +57,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
   </header>
   <section class="sum">
     <div><span>대기 중</span><b id="sWait">0</b></div>
-    <div class="l"><span>예정일 지남</span><b id="sLate">0</b></div>
+    <div class="r"><span>개통예정</span><b id="sReady">0</b></div>
   </section>
   <nav class="tabs" id="tabs">
-    <button class="tab on" data-f="wait">대기<small id="cWait"></small></button>
+    <button class="tab on" data-f="wait">예약<small id="cWait"></small></button>
     <button class="tab" data-f="done">개통완료<small id="cDone"></small></button>
     <button class="tab" data-f="cancel">취소<small id="cCancel"></small></button>
     <button class="tab" data-f="all">전체<small id="cAll"></small></button>
@@ -85,6 +85,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .tags{display:flex;flex-wrap:wrap;gap:5px}
 .tg{font-size:12px;border-radius:7px;padding:3px 7px;background:var(--bg);color:var(--sub);font-weight:600}
 .tg.y{background:var(--warm);color:var(--warm-t)}
+.tg.rd{background:var(--ok-bg);color:var(--ok)}
+#dStat{flex-wrap:wrap}
+.btn.rdy{flex:1 1 100%;background:var(--bg);color:var(--ok);border:1.5px solid var(--ok)}.btn.rdy.on{background:var(--ok-bg)}
 .r3{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px;color:var(--sub)}
 .r3 .memo{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .r3 .by{flex:none}
@@ -384,6 +387,16 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
     </div>
   </div>
 </div>
+<section class="sheet" id="rSheet" aria-label="개통예정일 선택">
+  <div class="in">
+    <div class="grab"></div>
+    <div class="sh"><h3>개통예정일 선택</h3><button class="x" data-close aria-label="닫기">✕</button></div>
+    <p class="spk-t"><b id="rdName"></b> 기기가 준비됐어요. 개통할 날짜를 눌러주세요.</p>
+    <div class="cal" id="rdCal"></div>
+    <input type="hidden" id="f_rdD">
+    <div class="acts"><button type="button" class="btn n" id="rdLater">날짜는 나중에 정하기</button></div>
+  </div>
+</section>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -477,10 +490,10 @@ function ddTag(r){
 const hasIns=r=>r.ins&&r.ins!=='미가입'&&r.ins!=='선택 안함'&&r.ins!=='미정';
 const hasCard=r=>r.card&&r.card!=='미사용'&&r.card!=='선택 안함';
 function card(r){
-  const tags=[r.contract,r.plan,r.plan2?'6개월 후 '+r.plan2:'',r.extra?'추가지원 '+exTxt(r.extra):'',hasIns(r)?'보험 '+r.ins:(r.ins==='미정'?'보험 미정':''),hasCard(r)?r.card:''].filter(Boolean);
+  const tags=[r.ready&&(r.status||'wait')==='wait'?'✓ 기기 준비됨':'',r.contract,r.plan,r.plan2?'6개월 후 '+r.plan2:'',r.extra?'추가지원 '+exTxt(r.extra):'',hasIns(r)?'보험 '+r.ins:(r.ins==='미정'?'보험 미정':''),hasCard(r)?r.card:''].filter(Boolean);
   return '<button class="it" data-id="'+esc(r.id)+'"><div class="r1"><b>'+nameHTML(r.name)+'</b><span class="ph">'+esc(r.phone)+'</span>'+ddTag(r)+'</div>'+
     '<div class="dev">'+esc(r.device)+'</div>'+
-    (tags.length?'<div class="tags">'+tags.map(t=>'<span class="tg'+(t.startsWith('보험 ')?' y':'')+'">'+esc(t)+'</span>').join('')+'</div>':'')+
+    (tags.length?'<div class="tags">'+tags.map(t=>'<span class="tg'+(t.startsWith('보험 ')?' y':t.startsWith('✓')?' rd':'')+'">'+esc(t)+'</span>').join('')+'</div>':'')+
     '<div class="r3"><span class="memo">'+esc(r.memo?r.memo.replace(/\s+/g,' '):'')+'</span><span class="by">'+esc(r.staff)+' · '+esc(fmtAt(r.createdAt))+' 예약</span></div></button>';
 }
 function render(){
@@ -488,7 +501,7 @@ function render(){
   const cnt={wait:0,done:0,cancel:0,all:rows.length};
   let tToday=0,tLate=0;
   rows.forEach(r=>{cnt[r.status||'wait']++;if((r.status||'wait')==='wait'){const d=diff(r.date);if(d===0)tToday++;if(d!==null&&d<0)tLate++}});
-  $('sWait').textContent=cnt.wait;$('sLate').textContent=tLate;
+  {const w=rows.filter(r=>(r.status||'wait')==='wait'),rd=w.filter(r=>r.ready).length;$('sWait').textContent=w.length-rd;$('sReady').textContent=rd}
   $('cWait').textContent=cnt.wait||'';$('cDone').textContent=cnt.done||'';$('cCancel').textContent=cnt.cancel||'';$('cAll').textContent=cnt.all||'';
   if(filter==='dev'){renderDev(q);return}
   let list=rows.filter(r=>filter==='all'||(r.status||'wait')===filter);
@@ -516,7 +529,7 @@ function render(){
 /* 기기별 수량 → 텍스트 (대기 중 예약 전체, 기기 이름·용량·색상·대수만) */
 function qtyText(){
   const M=new Map();
-  rows.filter(r=>(r.status||'wait')==='wait').forEach(r=>{
+  rows.filter(r=>(r.status||'wait')==='wait'&&!r.ready).forEach(r=>{
     const d=r.dev&&r.dev.name?r.dev:{name:r.device||'기기 미입력'};
     const k=[d.name,d.cap||'',d.color||''].join('|');
     const o=M.get(k)||{name:d.name,cap:d.cap||'',col:d.color||'',n:0};o.n++;M.set(k,o);
@@ -536,7 +549,8 @@ async function shareDev(){
   if(ok&&b){b.classList.add('done');b.querySelector('span').textContent='복사됨';setTimeout(()=>{if(b.isConnected){b.classList.remove('done');b.querySelector('span').textContent='텍스트 복사'}},1600)}
 }
 function renderDev(q){
-  let list=rows.filter(r=>(r.status||'wait')==='wait');
+  const readyN=rows.filter(r=>(r.status||'wait')==='wait'&&r.ready).length;
+  let list=rows.filter(r=>(r.status||'wait')==='wait'&&!r.ready);
   if(q)list=list.filter(r=>[r.name,r.phone,r.device,r.staff].join(' ').toLowerCase().replace(/-/g,'').includes(q));
   const M=new Map();
   list.forEach(r=>{
@@ -549,7 +563,7 @@ function renderDev(q){
   if(!M.size){el.innerHTML='<div class="empty">'+(q?'검색 결과가 없어요.':'대기 중인 예약이 없어요.')+'</div>';return}
   const capOrder=c=>{const n=parseFloat(c);return isNaN(n)?9e9:(/TB/i.test(c)?n*1024:n)};
   const hex=(name,col)=>((COLORS[name]||[]).find(x=>x[0]===col)||[])[1];
-  let h='<div class="agbar"><p class="agh">같은 기기·용량·색상끼리 묶었어요.</p><button type="button" class="shb" id="devShare" aria-label="수량 텍스트 복사"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>텍스트 복사</span></button></div>';
+  let h='<div class="agbar"><p class="agh">같은 기기·용량·색상끼리 묶었어요.'+(readyN?' 기기 준비된 <b>'+readyN+'건</b>은 빠져 있어요.':'')+'</p><button type="button" class="shb" id="devShare" aria-label="수량 텍스트 복사"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>텍스트 복사</span></button></div>';
   [...M.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).forEach(m=>{
     h+='<div class="ag"><div class="hd">'+(THUMB[m.name]?'<img class="pt" src="'+THUMB[m.name]+'" alt="">':'')+'<b>'+esc(m.name)+'</b><span class="tot">총 '+m.n+'대</span></div>';
     [...m.caps.entries()].sort((a,b)=>capOrder(a[0])-capOrder(b[0])).forEach(([cap,cm])=>{
@@ -630,7 +644,7 @@ function dateChips(){
   };
 }
 let calM=null,calT='date';
-const CALS={date:{box:'calBox',inp:'f_date',past:true},at:{box:'atCal',inp:'f_atD',past:false}};
+const CALS={date:{box:'calBox',inp:'f_date',past:true},at:{box:'atCal',inp:'f_atD',past:false},rd:{box:'rdCal',inp:'f_rdD',past:true}};
 function drawCal(){
   const C=CALS[calT],[y,m]=calM,first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate(),v=$(C.inp).value,td=ymd(new Date());
   let h='<div class="calh"><button type="button" class="cn2" data-cm="-1" aria-label="이전 달">‹</button><b>'+y+'년 '+(m+1)+'월</b><button type="button" class="cn2" data-cm="1" aria-label="다음 달">›</button></div><div class="calw">'+[...WD].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="calg">';
@@ -702,10 +716,10 @@ function openDetail(id){
   const st=r.status||'wait';
   $('dTitle').innerHTML=nameHTML(r.name)+' 고객<span class="st '+st+'">'+({wait:'대기',done:'개통완료',cancel:'취소'})[st]+'</span>';
   const tel=r.phone.replace(/\D/g,'');
-  const items=[['예약일시',fmtAtFull(r.createdAt)],['예약자',r.staff],['전화번호',null],['연락가능번호',null],['생년월일',r.birth],['예약기기',r.device],['약정종류',r.contract],['요금제',r.plan],['6개월 후 변경',r.plan2],['추가지원금',r.extra?exTxt(r.extra):''],['보험상품',r.ins+(r.insPrice?' (월 '+won(r.insPrice)+')':'')],['제휴카드',r.card],['개통예정일',fmtDate(r.date)+(st==='wait'&&r.date?' · '+ddTag(r).replace(/<[^>]+>/g,''):'')],['비고',r.memo]];
+  const items=[['예약일시',fmtAtFull(r.createdAt)],['예약자',r.staff],['전화번호',null],['연락가능번호',null],['생년월일',r.birth],['예약기기',r.device],['약정종류',r.contract],['요금제',r.plan],['6개월 후 변경',r.plan2],['추가지원금',r.extra?exTxt(r.extra):''],['보험상품',(r.ins||'')+(r.insPrice?' (월 '+won(r.insPrice)+')':'')],['제휴카드',r.card],['개통예정일',fmtDate(r.date)+(st==='wait'&&r.date?' · '+ddTag(r).replace(/<[^>]+>/g,''):'')],['비고',r.memo]];
   $('dBody').innerHTML=items.map(([k,v])=>k==='전화번호'?'<div class="dr"><span>고객전화번호</span><b><a href="tel:'+esc(tel)+'">'+esc(r.phone)+'</a></b></div>':k==='연락가능번호'?(r.phone2?'<div class="dr"><span>연락가능번호</span><b><a href="tel:'+esc(r.phone2.replace(/\D/g,''))+'">'+esc(r.phone2)+'</a>'+(r.phone2Who?' <span style="color:var(--sub);font-weight:600">('+esc(r.phone2Who)+')</span>':'')+'</b></div>':''):'<div class="dr"><span>'+k+'</span><b>'+(v?esc(v):'<span style="color:var(--sub);font-weight:400">-</span>')+'</b></div>').join('');
   $('dStat').innerHTML=st==='wait'
-    ?'<button class="btn g" data-st="done">개통완료 처리</button><button class="btn n" data-st="cancel">예약 취소</button>'
+    ?'<button class="btn rdy'+(r.ready?' on':'')+'" data-rdy="1">'+(r.ready?'✓ 기기 준비됨 (해제)':'기기 준비 완료')+'</button><button class="btn g" data-st="done">개통완료 처리</button><button class="btn n" data-st="cancel">예약 취소</button>'
     :'<button class="btn s" data-st="wait">대기로 되돌리기</button>';
   const t=x=>x?new Date(x).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   $('dMeta').textContent=r.updatedAt&&r.updatedAt!==r.createdAt?'최근 수정 '+t(r.updatedAt):'';
@@ -800,8 +814,8 @@ $('bPlan').onclick=()=>openPicker('plan');
 $('bPlan2').onclick=()=>openPicker('plan2');
 $('f_p2on').addEventListener('change',()=>{drawPlanBtn();if($('f_p2on').checked&&!fx.plan2)openPicker('plan2')});
 $('bDate').onclick=toggleCal;
-const calClick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cm){calM=[calM[0],calM[1]+(+b.dataset.cm)];const d=new Date(calM[0],calM[1],1);calM=[d.getFullYear(),d.getMonth()];drawCal();return}if(b.dataset.cd){const C=CALS[calT];$(C.inp).value=b.dataset.cd;$(C.box).hidden=true;if(calT==='date')$('cDate')._sync();else{atTouched=true;drawAt()}}};
-$('calBox').onclick=calClick;$('atCal').onclick=calClick;
+const calClick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cm){calM=[calM[0],calM[1]+(+b.dataset.cm)];const d=new Date(calM[0],calM[1],1);calM=[d.getFullYear(),d.getMonth()];drawCal();return}if(b.dataset.cd){const C=CALS[calT];$(C.inp).value=b.dataset.cd;$(C.box).hidden=true;if(calT==='date')$('cDate')._sync();else if(calT==='rd')saveReady(b.dataset.cd);else{atTouched=true;drawAt()}}};
+$('calBox').onclick=calClick;$('atCal').onclick=calClick;$('rdCal').onclick=calClick;
 $('bAt').onclick=()=>toggleCal('at');
 $('f_atH').innerHTML=[...Array(24)].map((_,i)=>'<option>'+pad(i)+'</option>').join('');
 $('f_atM').innerHTML=[...Array(60)].map((_,i)=>'<option>'+pad(i)+'</option>').join('');
@@ -820,7 +834,7 @@ async function delRow(id){
   if(db){await db.doc(COL+'/'+id).delete()}
   else{rows=lsGet(LK,[]).filter(x=>x.id!==id);lsSet(LK,rows);render()}
 }
-function plain(r){const o={};F.forEach(k=>o[k]=r[k]||'');['id','status','createdAt','updatedAt'].forEach(k=>o[k]=r[k]);o.dev=r.dev||null;o.planPrice=r.planPrice||0;o.insPrice=r.insPrice||0;return o}
+function plain(r){const o={};F.forEach(k=>o[k]=r[k]||'');['id','status','createdAt','updatedAt'].forEach(k=>o[k]=r[k]);o.dev=r.dev||null;o.ready=!!r.ready;o.readyAt=r.readyAt||0;o.planPrice=r.planPrice||0;o.insPrice=r.insPrice||0;return o}
 
 /* ---- events ---- */
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;filter=b.dataset.f;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));render()};
@@ -904,6 +918,25 @@ $('form').addEventListener('submit',async e=>{
   finally{saving=false;$('fSave').disabled=false;$('fSave').textContent='저장'}
 });
 
+async function saveReady(date){
+  const r=rows.find(x=>x.id===curId);if(!r)return;
+  try{await saveRow(plain({...r,ready:true,readyAt:Date.now(),date:date||r.date||'',updatedAt:Date.now()}));closeSheets();
+    toast(date?'기기 준비됨 · 개통예정일 '+fmtDate(date):'기기 준비됨으로 표시했어요')}
+  catch(err){toast('저장하지 못했어요');$('rdCal').hidden=false}
+}
+$('rdLater').onclick=()=>saveReady('');
+$('dStat').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-rdy]');if(!b)return;const r=rows.find(x=>x.id===curId);if(!r)return;
+  const v=!r.ready;
+  if(v){ /* 기기 준비 → 개통예정일 고르는 화면으로 바로 */
+    $('f_rdD').value=r.date||'';$('rdName').textContent=r.name+' 고객';
+    $('rdLater').textContent=r.date?fmtDate(r.date)+' 그대로 두기':'날짜는 나중에 정하기';
+    const d=r.date?new Date(+r.date.slice(0,4),+r.date.slice(5,7)-1,1):new Date();calM=[d.getFullYear(),d.getMonth()];calT='rd';drawCal();$('rdCal').hidden=false;
+    openSheet('rSheet');return}
+  b.disabled=true;
+  try{await saveRow(plain({...r,ready:v,readyAt:v?Date.now():0,date:v?r.date:'',updatedAt:Date.now()}));closeSheets();toast(v?'기기 준비됨으로 표시했어요':'기기 준비를 해제하고 개통예정일을 미정으로 바꿨어요')}
+  catch(err){toast('저장하지 못했어요');b.disabled=false}
+});
 $('dStat').onclick=async e=>{
   const b=e.target.closest('[data-st]');if(!b)return;const r=rows.find(x=>x.id===curId);if(!r)return;
   b.disabled=true;
