@@ -94,6 +94,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .sres{background:var(--bg);border-radius:12px;padding:12px;margin-top:12px;font-size:14px;font-weight:700;text-align:center}
 .sres.wait{color:var(--sub);font-weight:500}
 .tg.sb{background:var(--pri-bg);color:var(--pri)}
+.busy{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:8px;background:var(--text);color:var(--card);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.busy[hidden]{display:none}
+.busy i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .tg.rd{background:var(--ok-bg);color:var(--ok)}
 #dStat{flex-wrap:wrap}
 .btn.rdy{flex:1 1 100%;background:var(--bg);color:var(--ok);border:1.5px solid var(--ok)}.btn.rdy.on{background:var(--ok-bg)}
@@ -438,6 +442,17 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
     <div class="acts"><button type="button" class="btn p" data-close>확인</button></div>
   </div>
 </section>
+<div class="busy" id="busy" hidden><i></i>저장 중…</div>
+<section class="sheet" id="cSheet" aria-label="예약 취소">
+  <div class="in">
+    <div class="grab"></div>
+    <div class="sh"><h3>예약 취소</h3><button class="x" data-close aria-label="닫기">✕</button></div>
+    <p class="spk-t"><b id="cName"></b> 예약을 취소하는 사유를 적어주세요.</p>
+    <div class="chips" id="cQuick"></div>
+    <textarea class="inp" id="c_reason" placeholder="취소 사유 (예: 고객 변심, 타 매장 개통)" style="margin-top:8px"></textarea>
+    <div class="acts"><button type="button" class="btn n" id="cBack">돌아가기</button><button type="button" class="btn" id="cOk" style="background:var(--red);color:#fff">예약 취소</button></div>
+  </div>
+</section>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -536,7 +551,7 @@ function card(r){
   return '<button class="it" data-id="'+esc(r.id)+'"><div class="r1"><b>'+nameHTML(r.name)+'</b><span class="ph">'+esc(r.phone)+'</span>'+ddTag(r)+'</div>'+
     '<div class="dev">'+esc(r.device)+'</div>'+
     (tags.length?'<div class="tags">'+tags.map(t=>'<span class="tg'+(t.startsWith('보험 ')?' y':t.startsWith('✓')?' rd':t.includes('구독 ')?' sb':'')+'">'+esc(t)+'</span>').join('')+'</div>':'')+
-    '<div class="r3"><span class="memo">'+esc(r.memo?r.memo.replace(/\s+/g,' '):'')+'</span><span class="by">'+esc(r.staff)+' · '+esc(fmtAt(r.createdAt))+' 예약</span></div></button>';
+    '<div class="r3"><span class="memo">'+esc(r.status==='cancel'&&r.cancelReason?'취소 사유: '+r.cancelReason.replace(/\s+/g,' '):(r.memo?r.memo.replace(/\s+/g,' '):''))+'</span><span class="by">'+esc(r.staff)+' · '+esc(fmtAt(r.createdAt))+' 예약</span></div></button>';
 }
 function render(){
   const q=$('q').value.trim().toLowerCase().replace(/-/g,'');
@@ -812,7 +827,7 @@ function openDetail(id){
   const st=r.status||'wait';
   $('dTitle').innerHTML=nameHTML(r.name)+' 고객<span class="st '+st+'">'+({wait:'대기',done:'개통완료',cancel:'취소'})[st]+'</span>';
   const tel=r.phone.replace(/\D/g,'');
-  const items=[['예약일시',fmtAtFull(r.createdAt)],['예약자',r.staff],['전화번호',null],['연락가능번호',null],['생년월일',r.birth],['예약기기',r.device],['약정종류',r.contract],['요금제',r.plan],['온가족할인',r.fam],['구독 혜택',r.sub],['6개월 후 변경',r.plan2],['6개월 후 구독 혜택',r.sub2],['추가지원금',r.extra?exTxt(r.extra):''],['보험상품',(r.ins||'')+(r.insPrice?' (월 '+won(r.insPrice)+')':'')],['제휴카드',r.card],['개통예정일',fmtDate(r.date)+(st==='wait'&&r.date?' · '+ddTag(r).replace(/<[^>]+>/g,''):'')],['비고',r.memo]];
+  const items=[...(st==='cancel'?[['취소 사유',r.cancelReason]]:[]),['예약일시',fmtAtFull(r.createdAt)],['예약자',r.staff],['전화번호',null],['연락가능번호',null],['생년월일',r.birth],['예약기기',r.device],['약정종류',r.contract],['요금제',r.plan],['온가족할인',r.fam],['구독 혜택',r.sub],['6개월 후 변경',r.plan2],['6개월 후 구독 혜택',r.sub2],['추가지원금',r.extra?exTxt(r.extra):''],['보험상품',(r.ins||'')+(r.insPrice?' (월 '+won(r.insPrice)+')':'')],['제휴카드',r.card],['개통예정일',fmtDate(r.date)+(st==='wait'&&r.date?' · '+ddTag(r).replace(/<[^>]+>/g,''):'')],['비고',r.memo]];
   $('dBody').innerHTML=items.map(([k,v])=>k==='전화번호'?'<div class="dr"><span>고객전화번호</span><b><a href="tel:'+esc(tel)+'">'+esc(r.phone)+'</a></b></div>':k==='연락가능번호'?(r.phone2?'<div class="dr"><span>연락가능번호</span><b><a href="tel:'+esc(r.phone2.replace(/\D/g,''))+'">'+esc(r.phone2)+'</a>'+(r.phone2Who?' <span style="color:var(--sub);font-weight:600">('+esc(r.phone2Who)+')</span>':'')+'</b></div>':''):'<div class="dr"><span>'+k+'</span><b>'+(v?esc(v):'<span style="color:var(--sub);font-weight:400">-</span>')+'</b></div>').join('');
   $('dStat').innerHTML=st==='wait'
     ?'<button class="btn rdy'+(r.ready?' on':'')+'" data-rdy="1">'+(r.ready?'✓ 기기 준비됨 (해제)':'기기 준비 완료')+'</button><button class="btn g" data-st="done">개통완료 처리</button><button class="btn n" data-st="cancel">예약 취소</button>'
@@ -933,15 +948,25 @@ $('cCardYN').onclick=e=>{const b=e.target.closest('[data-cy]');if(!b)return;if(b
 $('cCard').onclick=e=>{const b=e.target.closest('[data-cv]');if(!b)return;$('f_card').value=b.dataset.cv;cardOpen=false;drawCard()};
 
 /* ---- data ---- */
+/* 화면을 먼저 바꾸고, 서버 저장은 뒤에서 진행 (실패하면 되돌림) */
+let pending=0,afterWrites=null;
+let snapFresh=true;
+function busy(d){if(d>0&&pending===0)snapFresh=false;pending=Math.max(0,pending+d);$('busy').hidden=pending===0}
+function bgWrite(prev,job){
+  busy(1);
+  job().catch(()=>{rows=prev;render();toast('저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요')})
+    .finally(()=>{busy(-1);if(pending===0&&afterWrites)afterWrites()});
+}
 async function saveRow(r){
-  if(db){await db.doc(COL+'/'+r.id).set(r)}
+  if(db){const prev=rows.slice();rows=rows.some(x=>x.id===r.id)?rows.map(x=>x.id===r.id?r:x):rows.concat(r);render();
+    bgWrite(prev,()=>db.doc(COL+'/'+r.id).set(r));return}
   else{const all=lsGet(LK,[]);const i=all.findIndex(x=>x.id===r.id);if(i>=0)all[i]=r;else all.push(r);lsSet(LK,all);rows=all;render()}
 }
 async function delRow(id){
-  if(db){await db.doc(COL+'/'+id).delete()}
+  if(db){const prev=rows.slice();rows=rows.filter(x=>x.id!==id);render();bgWrite(prev,()=>db.doc(COL+'/'+id).delete());return}
   else{rows=lsGet(LK,[]).filter(x=>x.id!==id);lsSet(LK,rows);render()}
 }
-function plain(r){const o={};F.forEach(k=>o[k]=r[k]||'');['id','status','createdAt','updatedAt'].forEach(k=>o[k]=r[k]);o.dev=r.dev||null;o.subSel=r.subSel||null;o.sub2Sel=r.sub2Sel||null;o.ready=!!r.ready;o.readyAt=r.readyAt||0;o.planPrice=r.planPrice||0;o.insPrice=r.insPrice||0;return o}
+function plain(r){const o={};F.forEach(k=>o[k]=r[k]||'');['id','status','createdAt','updatedAt'].forEach(k=>o[k]=r[k]);o.dev=r.dev||null;o.subSel=r.subSel||null;o.sub2Sel=r.sub2Sel||null;o.ready=!!r.ready;o.cancelReason=r.cancelReason||'';o.readyAt=r.readyAt||0;o.planPrice=r.planPrice||0;o.insPrice=r.insPrice||0;return o}
 
 /* ---- events ---- */
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;filter=b.dataset.f;document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));render()};
@@ -1045,10 +1070,17 @@ $('dStat').addEventListener('click',async e=>{
   try{await saveRow(plain({...r,ready:v,readyAt:v?Date.now():0,date:v?r.date:'',updatedAt:Date.now()}));closeSheets();toast(v?'기기 준비됨으로 표시했어요':'기기 준비를 해제하고 개통예정일을 미정으로 바꿨어요')}
   catch(err){toast('저장하지 못했어요');b.disabled=false}
 });
+const CQ=['고객 변심','타 매장 개통','기기 입고 지연','연락 두절'];
+$('cQuick').innerHTML=CQ.map(t=>'<button type="button" class="chip" data-cq="'+t+'">'+t+'</button>').join('');
+$('cQuick').onclick=e=>{const b=e.target.closest('[data-cq]');if(!b)return;const a=$('c_reason');a.value=a.value.trim()?a.value.trim()+', '+b.dataset.cq:b.dataset.cq};
+$('cBack').onclick=()=>openDetail(curId);
+$('cOk').onclick=async()=>{const r=rows.find(x=>x.id===curId);if(!r)return;
+  await saveRow(plain({...r,status:'cancel',cancelReason:$('c_reason').value.trim(),updatedAt:Date.now()}));closeSheets();toast('예약을 취소했어요')};
 $('dStat').onclick=async e=>{
   const b=e.target.closest('[data-st]');if(!b)return;const r=rows.find(x=>x.id===curId);if(!r)return;
+  if(b.dataset.st==='cancel'){$('c_reason').value='';$('cName').textContent=r.name+' 고객';openSheet('cSheet');return}
   b.disabled=true;
-  try{await saveRow(plain({...r,status:b.dataset.st,updatedAt:Date.now()}));closeSheets();toast(({done:'개통완료로 옮겼어요',cancel:'예약을 취소했어요',wait:'대기로 되돌렸어요'})[b.dataset.st])}
+  try{await saveRow(plain({...r,status:b.dataset.st,cancelReason:b.dataset.st==='wait'?'':r.cancelReason,updatedAt:Date.now()}));closeSheets();toast(({done:'개통완료로 옮겼어요',cancel:'예약을 취소했어요',wait:'대기로 되돌렸어요'})[b.dataset.st])}
   catch(err){toast('저장하지 못했어요');b.disabled=false}
 };
 $('dEdit').onclick=()=>{const r=rows.find(x=>x.id===curId);if(r)openForm(r)};
@@ -1057,7 +1089,7 @@ $('dNo').onclick=()=>{$('dConfirm').hidden=true};
 $('dYes').onclick=async()=>{try{await delRow(curId);closeSheets();toast('삭제했어요')}catch(e){toast('삭제하지 못했어요')}};
 $('dCopy').onclick=async()=>{
   const r=rows.find(x=>x.id===curId);if(!r)return;
-  const t=['[예약 단말] '+r.name+' 고객','예약일시: '+fmtAtFull(r.createdAt),'연락처: '+r.phone,r.phone2&&'연락가능번호: '+r.phone2+(r.phone2Who?' ('+r.phone2Who+')':''),r.birth&&'생년월일: '+r.birth,'기기: '+r.device,r.contract&&'약정: '+r.contract,r.plan&&'요금제: '+r.plan,r.fam&&'온가족할인: '+r.fam,r.sub&&'구독 혜택: '+r.sub,r.plan2&&'6개월 후 변경: '+r.plan2,r.sub2&&'6개월 후 구독 혜택: '+r.sub2,r.extra&&'추가지원금: '+exTxt(r.extra),r.ins&&'보험: '+r.ins,r.card&&'제휴카드: '+r.card,'개통예정일: '+fmtDate(r.date),r.memo&&'비고: '+r.memo,'예약자: '+r.staff].filter(Boolean).join('\n');
+  const t=['[예약 단말] '+r.name+' 고객'+(r.status==='cancel'?' (취소)':''),r.status==='cancel'&&r.cancelReason&&'취소 사유: '+r.cancelReason,'예약일시: '+fmtAtFull(r.createdAt),'연락처: '+r.phone,r.phone2&&'연락가능번호: '+r.phone2+(r.phone2Who?' ('+r.phone2Who+')':''),r.birth&&'생년월일: '+r.birth,'기기: '+r.device,r.contract&&'약정: '+r.contract,r.plan&&'요금제: '+r.plan,r.fam&&'온가족할인: '+r.fam,r.sub&&'구독 혜택: '+r.sub,r.plan2&&'6개월 후 변경: '+r.plan2,r.sub2&&'6개월 후 구독 혜택: '+r.sub2,r.extra&&'추가지원금: '+exTxt(r.extra),r.ins&&'보험: '+r.ins,r.card&&'제휴카드: '+r.card,'개통예정일: '+fmtDate(r.date),r.memo&&'비고: '+r.memo,'예약자: '+r.staff].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);toast('복사했어요')}catch(e){toast('복사가 막혀 있어요')}
 };
 
@@ -1079,16 +1111,18 @@ async function api(a,body){
 const errMsg=r=>r&&r.err==='locked'?'여러 번 틀려서 '+Math.ceil((r.wait||600)/60)+'분 동안 잠겼어요':'';
 /* saveRow · delRow 가 쓰는 저장소 */
 db={doc:p=>{const id=p.split('/')[1];return{
-  set:async d=>{const r=await api('set',{pin:PINV,id,data:d});if(!r.ok)throw new Error(r.err);await load()},
-  delete:async()=>{const r=await api('del',{pin:PINV,id});if(!r.ok)throw new Error(r.err);await load()}}}};
+  set:async d=>{const r=await api('set',{pin:PINV,id,data:d});if(!r.ok)throw new Error(r.err)},
+  delete:async()=>{const r=await api('del',{pin:PINV,id});if(!r.ok)throw new Error(r.err)}}}};
 let polling=null;
 async function load(){
   try{const r=await api('list',{pin:PINV});
     if(!r.ok){setSync('off','연결 오류');$('warn').textContent=errMsg(r)||'목록을 불러오지 못했어요. 새로고침해 주세요.';$('warn').hidden=false;return}
+    if(pending>0)return; /* 저장 중에는 화면을 덮어쓰지 않음 */
     live=true;$('warn').hidden=true;rows=r.docs;render();
     if($('dSheet').classList.contains('on')&&curId&&!rows.find(x=>x.id===curId))closeSheets();
   }catch(e){$('warn').textContent='저장소에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';$('warn').hidden=false}
 }
+afterWrites=()=>load();
 function subscribe(){checkPrefill();load();clearInterval(polling);polling=setInterval(()=>{if(!document.hidden)load()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}
 
 /* ---- PIN 잠금: 열 때마다 PIN 4자리 확인 (서버에서 확인) ---- */
