@@ -991,6 +991,8 @@ function applyPrefill(p){
   if(p.dev)fx.dv={...p.dev};
   if(p.contract)$('f_contract').value=p.contract;
   if(p.plan)fx.plan=PLANS.find(x=>x.name===p.plan)||{name:p.plan};
+  if(p.fam)$('f_fam').checked=true;
+  if(p.sub&&p.plan&&SUBPLAN[p.plan]!==undefined)fx.sub={type:p.sub.type,g:p.sub.g,o:(p.sub.o||[]).slice(),pi:SUBPLAN[p.plan],text:p.sub.text}; // 구독 혜택도 함께
   if(p.plan2){$('f_p2on').checked=true;fx.plan2=PLANS.find(x=>x.name===p.plan2)||{name:p.plan2}}
   if(p.extra)$('f_extra').value=Number(p.extra).toLocaleString('ko-KR');
   if(p.insYN==='N'){fx.insYN='N';fx.ins=null}
