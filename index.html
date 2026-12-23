@@ -46,6 +46,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .tab small{font-weight:700;opacity:.75;margin-left:3px}
 .srch{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:16px;outline:none;margin-bottom:12px}
 .srch:focus{border-color:var(--pri)}
+.srch{text-align:center}
 .note{font-size:12.5px;color:var(--sub);text-align:center;padding:4px 0 10px}
 .note.warn{color:var(--red)}
 </style>
@@ -62,11 +63,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
   <nav class="tabs" id="tabs">
     <button class="tab on" data-f="wait">예약<small id="cWait"></small></button>
     <button class="tab" data-f="done">개통완료<small id="cDone"></small></button>
-    <button class="tab" data-f="cancel">취소<small id="cCancel"></small></button>
-    <button class="tab" data-f="all">전체<small id="cAll"></small></button>
+    <button class="tab" data-f="cancel">예약취소<small id="cCancel"></small></button>
     <button class="tab" data-f="dev">기기별 수량</button>
   </nav>
-  <input class="srch" id="q" type="search" placeholder="고객명 · 전화번호 · 기기 · 예약자 검색" autocomplete="off">
+  <input class="srch" id="q" type="search" placeholder="고객명 · 전화번호 · 기기 · 예약자" autocomplete="off">
   <p class="note warn" id="warn" hidden></p>
 </div>
 
@@ -586,7 +586,7 @@ function render(){
   let tToday=0,tLate=0;
   rows.forEach(r=>{cnt[r.status||'wait']++;if((r.status||'wait')==='wait'){const d=diff(r.date);if(d===0)tToday++;if(d!==null&&d<0)tLate++}});
   {const w=rows.filter(r=>(r.status||'wait')==='wait'),rd=w.filter(r=>r.ready).length;$('sWait').textContent=w.length-rd;$('sReady').textContent=rd}
-  $('cWait').textContent=cnt.wait||'';$('cDone').textContent=cnt.done||'';$('cCancel').textContent=cnt.cancel||'';$('cAll').textContent=cnt.all||'';
+  $('cWait').textContent=cnt.wait||'';$('cDone').textContent=cnt.done||'';$('cCancel').textContent=cnt.cancel||'';
   if(filter==='dev'){renderDev(q);return}
   let list=rows.filter(r=>filter==='all'||(r.status||'wait')===filter);
   if(q)list=list.filter(r=>[r.name,r.phone,r.phone2,r.device,r.staff,r.memo,r.plan].join(' ').toLowerCase().replace(/-/g,'').includes(q));
