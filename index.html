@@ -98,6 +98,17 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .busy[hidden]{display:none}
 .busy i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.phl{border:none;background:none;padding:0;font:inherit;font-weight:700;color:var(--pri);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cmenu{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.cm-in{width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
+.cm-g{background:var(--card);border-radius:16px;overflow:hidden}
+.cm-t{text-align:center;font-size:13px;color:var(--sub);padding:12px 10px 10px;border-bottom:1px solid var(--line)}
+.cm-g a,.cm-g button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border:none;background:none;font-size:17px;font-weight:600;color:var(--pri);text-decoration:none;border-bottom:1px solid var(--line)}
+.cm-g>:last-child{border-bottom:none}
+.cm-row{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 8px 12px;gap:6px}
+.cm-row a,.cm-row button{flex-direction:column;gap:6px;min-height:80px!important;border:none!important;border-radius:14px;background:var(--pri-bg)!important;font-size:13px!important;font-weight:700}
+.cm-row>*{width:auto!important;min-width:0}
+.cm-t b{color:var(--text);font-size:16px;font-weight:700}.cm-t{position:relative}.cm-n{position:static;display:inline-block}.cm-n .cm-l{position:absolute;left:12px;right:auto;top:50%;transform:translateY(-50%);margin:0;white-space:nowrap}.cm-l{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;color:var(--pri);background:var(--pri-bg);border-radius:99px;padding:3px 9px;vertical-align:2px}.cm-x{font-weight:700!important;color:var(--text)!important}
 .tg.rd{background:var(--ok-bg);color:var(--ok)}
 #dStat{flex-wrap:wrap}
 .btn.rdy{flex:1 1 100%;background:var(--bg);color:var(--ok);border:1.5px solid var(--ok)}.btn.rdy.on{background:var(--ok-bg)}
@@ -480,6 +491,8 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
     <div class="acts"><button type="button" class="btn n" id="cBack">돌아가기</button><button type="button" class="btn" id="cOk" style="background:var(--red);color:#fff">예약 취소</button></div>
   </div>
 </section>
+<div class="cmenu" id="cMenu" hidden><div class="cm-in">
+  <div class="cm-g"><div class="cm-t" id="cmT"></div><div class="cm-row"><a id="cmTel" href="#"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><span>전화</span></a><a id="cmSms" href="#"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span>문자</span></a><button type="button" id="cmCopy"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg><span>복사</span></button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1081,7 +1094,14 @@ function editField(key){
   document.querySelectorAll('#form .fsec').forEach(x=>x.classList.toggle('show',x.dataset.sec===key));
   $('fTitle').textContent=EFL[key]+' 수정';
 }
-$('dBody').addEventListener('click',e=>{if(e.target.closest('a'))return;const d=e.target.closest('[data-ef]');if(d)editField(d.dataset.ef)});
+$('dBody').addEventListener('click',e=>{const ph=e.target.closest('.phl');if(ph){e.stopPropagation();phMenu(ph.dataset.ph,ph.dataset.lbl);return}if(e.target.closest('a'))return;const d=e.target.closest('[data-ef]');if(d)editField(d.dataset.ef)});
+/* 전화번호를 누르면: 전화 · 문자 · 복사 (고객관리와 같은 디자인) */
+function phMenu(num,lbl){const d=String(num).replace(/\D/g,'');
+  $('cmT').innerHTML='<b class="cm-n">'+(lbl?'<span class="cm-l">'+esc(lbl)+'</span>':'')+esc(num)+'</b>';
+  $('cmTel').href='tel:'+d;$('cmSms').href='sms:'+d;$('cMenu').dataset.n=num;$('cMenu').hidden=false}
+const cmClose=()=>{$('cMenu').hidden=true};
+$('cMenu').addEventListener('click',e=>{if(e.target===$('cMenu'))cmClose();else if(e.target.closest('#cmTel,#cmSms'))setTimeout(cmClose,300)});
+$('cmCopy').onclick=async()=>{const ok=await copyText($('cMenu').dataset.n||'');toast(ok?'번호를 복사했어요':'복사가 막혀 있어요');cmClose()};
 function openDetail(id){
   const r=rows.find(x=>x.id===id);if(!r)return;curId=id;
   const st=r.status||'wait';
@@ -1089,7 +1109,7 @@ function openDetail(id){
   const tel=r.phone.replace(/\D/g,'');
   const items=[...(st==='cancel'?[['취소 사유',r.cancelReason]]:[]),['예약일시',fmtAtFull(r.createdAt)],['고객명',r.name],['예약자',r.staff],['전화번호',null],['연락가능번호',null],['생년월일',r.birth],['예약기기',r.device],['약정종류',r.contract],['요금제',r.plan],['온가족할인',r.fam],['구독 혜택',r.sub],['6개월 후 변경',r.plan2],['6개월 후 구독 혜택',r.sub2],['추가지원금',r.extra?exTxt(r.extra):''],['보험상품',(r.ins||'')+(r.insPrice?' (월 '+won(r.insPrice)+')':'')],['제휴카드',r.card?(r.card+(r.cardInfo?'\n'+cardSum(r.cardInfo):'')):''],['개통예정일',fmtDate(r.date)+(st==='wait'&&r.date?' · '+ddTag(r).replace(/<[^>]+>/g,''):'')],['비고',r.memo]];
   const ef=k=>' data-ef="'+(EFK[k]||'')+'"',pen='<i class="ef">✎</i>';
-  $('dBody').innerHTML=items.map(([k,v])=>k==='전화번호'?'<div class="dr"'+ef(k)+'><span>고객전화번호</span><b><a href="tel:'+esc(tel)+'">'+esc(r.phone)+'</a></b>'+pen+'</div>':k==='연락가능번호'?(r.phone2?'<div class="dr"'+ef(k)+'><span>연락가능번호</span><b><a href="tel:'+esc(r.phone2.replace(/\D/g,''))+'">'+esc(r.phone2)+'</a>'+(r.phone2Who?' <span style="color:var(--sub);font-weight:600">('+esc(r.phone2Who)+')</span>':'')+'</b>'+pen+'</div>':''):'<div class="dr"'+ef(k)+'><span>'+k+'</span><b>'+(v?esc(v):'<span style="color:var(--sub);font-weight:400">-</span>')+'</b>'+pen+'</div>').join('');
+  $('dBody').innerHTML=items.map(([k,v])=>k==='전화번호'?'<div class="dr"'+ef(k)+'><span>고객전화번호</span><b><button type="button" class="phl" data-lbl="고객전화번호" data-ph="'+esc(r.phone)+'">'+esc(r.phone)+'</button></b>'+pen+'</div>':k==='연락가능번호'?(r.phone2?'<div class="dr"'+ef(k)+'><span>연락가능번호</span><b><button type="button" class="phl" data-lbl="연락가능번호" data-ph="'+esc(r.phone2)+'">'+esc(r.phone2)+'</button>'+(r.phone2Who?' <span style="color:var(--sub);font-weight:600">('+esc(r.phone2Who)+')</span>':'')+'</b>'+pen+'</div>':''):'<div class="dr"'+ef(k)+'><span>'+k+'</span><b>'+(v?esc(v):'<span style="color:var(--sub);font-weight:400">-</span>')+'</b>'+pen+'</div>').join('');
   $('dStat').innerHTML=st==='wait'
     ?'<button class="btn rdy'+(r.ready?' on':'')+'" data-rdy="1">'+(r.ready?'✓ 기기 준비됨 (해제)':'기기 준비 완료')+'</button><button class="btn g" data-st="done">개통완료 처리</button><button class="btn n" data-st="cancel">예약 취소</button>'
     :'<button class="btn s" data-st="wait">대기로 되돌리기</button>';
