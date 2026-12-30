@@ -131,6 +131,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fbar .addb,:root:not([data-theme="light"]) .fbar .on small{color:#15161b}}
 </style>
 <main class="wrap" id="list"></main>
+<div class="fblur" aria-hidden="true"></div>
 <nav class="fbar" id="tabs" aria-label="메뉴">
   <button type="button" class="tab on" data-f="wait"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10.5h16"/></svg><small id="cWait"></small></span><span>예약</span></button>
   <button type="button" class="tab" data-f="done"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16 9.6"/></svg><small id="cDone"></small></span><span>개통완료</span></button>
@@ -450,6 +451,15 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
 .pad button:active{background:var(--pri-bg)}
 .pad button.fn{font-size:15px;color:var(--sub);background:transparent;border-color:transparent}
 </style>
+<style>
+.biob{width:100%;max-width:280px;margin:10px auto 0;border:1.5px solid var(--pri);background:var(--pri-bg);color:var(--pri);border-radius:12px;padding:13px;min-height:50px;font-size:15.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.biob[hidden],.biol[hidden],.bioo[hidden]{display:none!important}.biob:disabled{opacity:.55}
+.biol{display:block;margin:6px auto 0;border:none;background:transparent;color:var(--sub);font-size:13px;text-decoration:underline;padding:12px}
+.bioo{position:fixed;inset:0;z-index:95;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}.bioo>div{width:100%;max-width:320px}.bioo svg{color:var(--pri)}
+.bioo h3{font-size:19px;font-weight:800;margin:14px 0 8px}.bioo p{font-size:14px;line-height:1.6;color:var(--sub);margin:0 0 6px}.bioo .be{color:var(--red);font-size:13px;font-weight:600;min-height:20px;margin:8px 0}
+.bioo .bp{width:100%;border:none;border-radius:14px;background:var(--pri);color:#fff;padding:15px;font-size:16px;font-weight:700}.bioo .bp:disabled{opacity:.6}
+.lock{overflow:auto}
+</style>
 <style id="glass">
 /* ===== 리퀴드 글래스 =====
    떠 있는 층(메뉴 막대·버튼·시트·팝업)만 유리, 고객 정보는 또렷한 카드로 둠 */
@@ -534,6 +544,11 @@ body.kb .sheet.on{left:0;right:0;background:var(--card);border-color:transparent
 button.biob{border-radius:999px}.bioo .bp.bp{border-radius:999px}
 .fbar:has([data-f=done].on){--i:1}.fbar:has([data-f=cancel].on){--i:2}.fbar:has([data-f=dev].on){--i:3}
 .head:has(.qbar.on)>:not(.qbar):not(:has(.qbar)),.hbtns:has(.qbar.on)>:not(.qbar){opacity:0;pointer-events:none}
+/* 아래 메뉴 막대 주변: 스크롤되는 내용이 흐려지며 사라지도록 */
+.fblur{position:fixed;left:0;right:0;bottom:0;height:calc(128px + env(safe-area-inset-bottom,0px));z-index:4;pointer-events:none;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);background:linear-gradient(to top,color-mix(in srgb,var(--bg) 82%,transparent) 35%,transparent);-webkit-mask-image:linear-gradient(to top,#000 52%,transparent);mask-image:linear-gradient(to top,#000 52%,transparent);transition:opacity .2s}
+body:has(.sheet.on) .fblur{opacity:0}
+.fbar{background:color-mix(in srgb,var(--card) 80%,transparent)}
+body{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
 </style>
 <div class="lock" id="lock">
   <div class="lk">
@@ -547,6 +562,8 @@ button.biob{border-radius:999px}.bioo .bp.bp{border-radius:999px}
       <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
       <button data-k="c" class="fn">취소</button><button data-k="0">0</button><button data-k="b" class="fn" aria-label="지우기">⌫</button>
     </div>
+    <button type="button" class="biob" id="bioBtn" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16M8.5 9v1.2M15.5 9v1.2M12 9v3.4h-.8M8.8 15.2c1.8 1.6 4.6 1.6 6.4 0"/></svg><span></span></button>
+      <button type="button" class="biol" id="bioLink" hidden></button>
   </div>
 </div>
 <section class="sheet" id="rSheet" aria-label="개통예정일 선택">
@@ -589,6 +606,7 @@ button.biob{border-radius:999px}.bioo .bp.bp{border-radius:999px}
 </section>
 <div class="cmenu" id="cMenu" hidden><div class="cm-in">
   <div class="cm-g"><div class="cm-t" id="cmT"></div><div class="cm-row"><a id="cmTel" href="#"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><span>전화</span></a><a id="cmSms" href="#"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span>문자</span></a><button type="button" id="cmCopy"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg><span>복사</span></button></div></div></div></div>
+<div class="bioo" id="bioOv" hidden><div role="dialog" aria-modal="true" aria-labelledby="bioT"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16M8.5 9v1.2M15.5 9v1.2M12 9v3.4h-.8M8.8 15.2c1.8 1.6 4.6 1.6 6.4 0"/></svg><h3 id="bioT"></h3><p>PIN을 넣지 않고 바로 열 수 있어요.<br>다른 사람과 함께 쓰는 기기에서는 켜지 마세요.</p><div class="be" id="bioE" role="alert"></div><button type="button" class="bp" id="bioOn"></button><button type="button" class="biol" id="bioNo">나중에</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1524,8 +1542,9 @@ function lkMode(m){
   lkMsg({verify:'PIN 4자리를 입력하세요',setup:'사용할 PIN 4자리를 정해주세요',confirm:'한 번 더 입력하세요',admin:'관리자 비밀번호 4자리를 입력하세요',aset:'PIN 변경에 쓸 관리자 비밀번호 4자리를 정해주세요',aconf:'관리자 비밀번호를 한 번 더 입력하세요',new1:'새 PIN 4자리를 입력하세요',new2:'새 PIN을 한 번 더 입력하세요'}[m]);
   $('lkT').textContent=CHG.includes(m)?'PIN 변경':'예약 목록';
   $('lkPad').querySelector('[data-k="c"]').style.visibility=CHG.includes(m)?'visible':'hidden';
+  BIO.mode(m);
 }
-function closeLock(){$('lock').hidden=true;PIN.mode='';$('lkT').textContent='예약 목록'}
+function closeLock(){$('lock').hidden=true;PIN.mode='';BIO.mode('');$('lkT').textContent='예약 목록'}
 function bad(m,r,txt){lkShake();PIN.buf='';lkDots();lkErr(errMsg(r)||txt);if(m)lkMode(m),lkErr(errMsg(r)||txt)}
 async function pinEnter(){
   const p=PIN.buf,m=PIN.mode;PIN.busy=true;
@@ -1533,14 +1552,15 @@ async function pinEnter(){
     if(m==='verify'){
       lkMsg('확인 중…');
       const r=await api('list',{pin:p});lkMsg('PIN 4자리를 입력하세요');
-      if(r.ok){PINV=p;lsSet(HK,true);rows=r.docs;render();closeLock();subscribe()}
+      if(r.ok){PINV=p;lsSet(HK,true);rows=r.docs;render();closeLock();subscribe();BIO.ok(p)}
       else if(r.err==='wrong'&&!(await api('status',{})).hasPin){lsSet(HK,false);lkMode('setup')}
-      else bad('',r,'PIN이 맞지 않아요');
+      else if(r.err==='wrong'&&BIO.wrong())bad('',r,'PIN이 바뀌었어요. 새 PIN을 입력하세요');
+      else{BIO.skip();bad('',r,'PIN이 맞지 않아요')}
     }else if(m==='setup'||m==='new1'||m==='aset'){PIN.first=p;lkMode({setup:'confirm',new1:'new2',aset:'aconf'}[m])}
     else if(m==='confirm'){
       if(p!==PIN.first)return bad('setup',null,'두 번 입력한 PIN이 달라요. 처음부터 다시 입력하세요');
       const r=await api('setup',{pin:p});
-      if(r.ok){PINV=p;lsSet(HK,true);toast('PIN을 설정했어요');closeLock();subscribe()}else bad('setup',r,'PIN을 저장하지 못했어요');
+      if(r.ok){PINV=p;lsSet(HK,true);toast('PIN을 설정했어요');closeLock();subscribe();BIO.ok(p)}else bad('setup',r,'PIN을 저장하지 못했어요');
     }else if(m==='admin'){
       const r=await api('checkadmin',{admin:p});
       if(r.ok){PIN.adminV=p;lkMode('new1')}else bad('',r,'관리자 비밀번호가 맞지 않아요');
@@ -1551,11 +1571,88 @@ async function pinEnter(){
     }else if(m==='new2'){
       if(p!==PIN.first)return bad('new1',null,'두 번 입력한 PIN이 달라요. 처음부터 다시 입력하세요');
       const r=await api('chpin',{admin:PIN.adminV,newPin:p});
-      if(r.ok){PINV=p;PIN.adminV='';toast('PIN을 변경했어요');closeLock()}else bad('admin',r,'PIN을 바꾸지 못했어요');
+      if(r.ok){PINV=p;PIN.adminV='';toast('PIN을 변경했어요');closeLock();BIO.changed()}else bad('admin',r,'PIN을 바꾸지 못했어요');
     }
-  }catch(e){PIN.buf='';lkDots();lkErr('저장소에 연결하지 못했어요')}
+  }catch(e){BIO.skip();PIN.buf='';lkDots();lkMsg(m==='verify'?'PIN 4자리를 입력하세요':$('lkMsg').textContent);lkErr('저장소에 연결하지 못했어요')}
   finally{PIN.busy=false}
 }
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+/* ===== 생체인식(Face ID · 지문)으로 PIN 자동 입력 =====
+   PIN은 이 기기에만 암호화해서 보관하고, 푸는 열쇠는 생체인식을 통과해야만 기기가 내줘요(패스키 PRF).
+   얼굴·지문 정보는 이 페이지로 넘어오지 않아요. */
+const BIO=(()=>{
+  const KEY='bio.reserve',APP='예약 목록';let ok=false,mode='',want=false,ctl=null,auto=false,used=false,pend=null,offerPw='';
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),NAME=ios?'Face ID':/Macintosh/.test(ua)?'Touch ID':'생체인식',RO=ios?'로':/Macintosh/.test(ua)?'로':'으로';
+  const btn=$('bioBtn'),link=$('bioLink'),ov=$('bioOv');btn.lastElementChild.textContent=NAME+RO+' 열기';
+  const get=()=>lsGet(KEY,null)||{},put=v=>{try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch(e){return false}};
+  const rnd=n=>crypto.getRandomValues(new Uint8Array(n)),E=n=>Object.assign(new Error(n),{name:n}),msg=t=>{$('bioE').textContent=t||''};
+  const enrolled=()=>!!get().ct;
+  function draw(){const on=ok&&mode==='verify';btn.hidden=!(on&&enrolled());link.hidden=!on;link.textContent=enrolled()?NAME+' 끄기':want?'PIN을 입력하면 '+NAME+'를 켤 수 있어요':NAME+RO+' 열기 켜기'}
+  async function aes(bits){const k=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:te.encode(KEY)},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+  const prfOf=c=>{const x=c&&c.getClientExtensionResults&&c.getClientExtensionResults().prf;return x&&x.results&&x.results.first||null};
+  async function ask(id,salt){
+    if(ctl)ctl.abort();ctl=new AbortController();
+    const p=prfOf(await navigator.credentials.get({signal:ctl.signal,publicKey:{challenge:rnd(32),rpId:location.hostname,timeout:60000,userVerification:'required',allowCredentials:[{type:'public-key',id:ub64(id),transports:['internal']}],extensions:{prf:{eval:{first:ub64(salt)}}}}}));
+    if(!p)throw E('NoPrf');return p;
+  }
+  async function open(quiet){
+    const g=get();if(!g.ct||mode!=='verify'||PIN.busy)return;btn.disabled=!quiet;if(!quiet)lkErr('');
+    try{
+      const k=await aes(await ask(g.id,g.salt)),b=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(g.iv)},k,ub64(g.ct));btn.disabled=false;
+      if(mode!=='verify'||$('lock').hidden||PIN.busy)return;
+      used=true;PIN.buf=td.decode(b);lkDots();pinEnter();
+    }catch(e){btn.disabled=false;if(quiet||e&&e.name==='AbortError')return;
+      lkErr(e&&e.name==='NotAllowedError'?'인식하지 못했어요. 다시 누르거나 PIN을 입력하세요':'이 기기의 '+NAME+' 등록을 읽지 못했어요. PIN을 입력하세요')}
+  }
+  function offer(p){offerPw=p;pend=null;msg('');$('bioT').textContent='다음부터 '+NAME+RO+' 열까요?';$('bioOn').textContent=NAME+' 켜기';$('bioOn').disabled=false;$('bioOn').hidden=false;$('bioNo').textContent='나중에';ov.hidden=false}
+  function close(){ov.hidden=true;offerPw='';want=false;draw()}
+  async function store(id,salt,bits){
+    if(!offerPw)return;const iv=rnd(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(bits),te.encode(offerPw));
+    const g=get();Object.assign(g,{id,salt,iv:b64(iv),ct:b64(new Uint8Array(ct))});delete g.no;if(!put(g))throw E('Store');
+    close();toast('다음부터 '+NAME+RO+' 열 수 있어요');
+  }
+  const clear=()=>{const g=get();delete g.ct;delete g.iv;put(g)};
+  $('bioOn').onclick=async()=>{
+    const g=get(),b=$('bioOn');b.disabled=true;msg('');
+    if(!pend&&g.id&&g.salt)pend={id:g.id,salt:g.salt,old:true}; /* PIN만 바뀐 경우: 있던 등록을 다시 써요 */
+    try{
+      if(pend){const p=pend;await store(p.id,p.salt,await ask(p.id,p.salt))}
+      else{
+        if(!g.uid){g.uid=b64(rnd(16));put(g)}
+        const salt=b64(rnd(32)),c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{id:location.hostname,name:APP},user:{id:ub64(g.uid),name:APP,displayName:APP},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'},extensions:{prf:{eval:{first:ub64(salt)}}}}});
+        const x=c.getClientExtensionResults().prf,r=prfOf(c),id=b64(new Uint8Array(c.rawId));
+        if(r)await store(id,salt,r);else{if(!x||!x.enabled)throw E('NoPrf');pend={id,salt};await store(id,salt,await ask(id,salt))}
+      }
+    }catch(e){
+      b.disabled=false;const n=e&&e.name;
+      if(n==='NoPrf'||n==='NotSupportedError'){const v=get();v.bad=1;put(v);ok=false;b.hidden=true;$('bioNo').textContent='닫기';msg('이 기기에서는 '+NAME+RO+' 열기를 쓸 수 없어요. PIN으로 열어 주세요.');return}
+      if(pend&&pend.old){pend=null;const w=get();delete w.id;delete w.salt;put(w);msg('한 번 더 눌러 주세요');return}
+      msg(pend?'거의 다 됐어요. 한 번 더 눌러 주세요':'켜지 못했어요. 다시 눌러 주세요');
+    }
+  };
+  $('bioNo').onclick=()=>{if(ctl)ctl.abort();const g=get();g.no=1;put(g);close()};
+  btn.onclick=()=>open(false);
+  link.onclick=()=>{if(enrolled()){if(ctl)ctl.abort();clear();const g=get();g.no=1;put(g);lkErr('')}else want=!want;draw()};
+  const tryAuto=()=>{if(ok&&!auto&&mode==='verify'&&enrolled()&&!document.hidden){auto=true;open(true)}};
+  document.addEventListener('visibilitychange',tryAuto);
+  (async()=>{try{
+    if(!window.isSecureContext||!window.PublicKeyCredential||!PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable||get().bad)return;
+    if(!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())return;
+    if(PublicKeyCredential.getClientCapabilities){const c=await PublicKeyCredential.getClientCapabilities().catch(()=>({}));if(c['extension:prf']===false)return}
+    ok=true;draw();tryAuto();
+  }catch(e){}})();
+  return{
+    on:enrolled,
+    mode:m=>{mode=m;if(m&&!ov.hidden){if(ctl)ctl.abort();close()}draw();tryAuto()},
+    ok:p=>{const g=get();used=false;if(ctl)ctl.abort();if(ok&&!g.ct&&(want||!g.no))offer(p)},
+    /* 생체인식으로 넣은 PIN이 틀림: 다른 기기에서 PIN이 바뀐 것 */
+    wrong:()=>{if(!used)return false;used=false;clear();want=true;draw();return true},
+    skip:()=>{if(used)used=false},
+    changed:()=>{if(enrolled()){clear();const g=get();delete g.no;put(g)}}
+  };
+})();
 $('lkPad').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!PIN.mode||PIN.busy)return;const k=b.dataset.k;
   if(k==='b'){PIN.buf=PIN.buf.slice(0,-1);lkDots();return}
