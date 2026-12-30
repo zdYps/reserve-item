@@ -450,6 +450,91 @@ input:focus::placeholder,textarea:focus::placeholder{color:transparent;opacity:0
 .pad button:active{background:var(--pri-bg)}
 .pad button.fn{font-size:15px;color:var(--sub);background:transparent;border-color:transparent}
 </style>
+<style id="glass">
+/* ===== 리퀴드 글래스 =====
+   떠 있는 층(메뉴 막대·버튼·시트·팝업)만 유리, 고객 정보는 또렷한 카드로 둠 */
+:root{color-scheme:light dark}:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
+:root{--gl:rgba(255,255,255,.52);--gls:rgba(250,250,254,.86);--glc:rgba(255,255,255,.76);--ge:rgba(255,255,255,.85);--gi:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.45),inset 0 0 10px rgba(255,255,255,.35);--gsh:0 1px 2px rgba(28,20,80,.07),0 8px 26px rgba(28,20,80,.13);--lens:rgba(54,23,206,.11);--a1:#dcd5ff;--a2:#cfe6ff;--a3:#fbdcec;--gf:blur(20px) saturate(185%);--fld:rgba(116,116,140,.11)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gl:rgba(58,60,74,.5);--gls:rgba(29,30,38,.88);--glc:rgba(44,46,57,.74);--ge:rgba(255,255,255,.15);--gi:inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.07);--gsh:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.42);--lens:rgba(154,140,255,.2);--a1:#2c2560;--a2:#17344f;--a3:#41203a;--fld:rgba(140,142,170,.15)}}
+:root[data-theme="dark"]{--gl:rgba(58,60,74,.5);--gls:rgba(29,30,38,.88);--glc:rgba(44,46,57,.74);--ge:rgba(255,255,255,.15);--gi:inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.07);--gsh:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.42);--lens:rgba(154,140,255,.2);--a1:#2c2560;--a2:#17344f;--a3:#41203a;--fld:rgba(140,142,170,.15)}
+/* 배경색: 화면 고정 대신 페이지에 깔아 사파리 상태바 색이 흔들리지 않게 함 */
+body{position:relative;min-height:100vh;min-height:100svh}
+body::before,.lock::before,.bioo::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(75% 21% at 6% 19%,var(--a1),transparent 90%),radial-gradient(75% 23% at 100% 48%,var(--a2),transparent 90%),radial-gradient(85% 20% at 12% 79%,var(--a3),transparent 90%);background-size:100% 1000px;opacity:.75}
+.lock,.bioo{isolation:isolate}
+.allb,.mon .hb,.mnav,.qbar.on,.fbar,.toast,.cm-g{background:var(--gl);border:1px solid var(--ge);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf);box-shadow:var(--gi),var(--gsh)}
+/* 위쪽 버튼 */
+.allb,.mon .hb{min-height:40px}.mon .hb.ib{width:40px;height:40px;border-radius:50%}
+.mnav{border-radius:999px;min-height:40px;flex:1 1 auto}.mnav .mb{height:38px}
+.allb.on{background:color-mix(in srgb,var(--pri) 86%,transparent);border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),var(--gsh)}
+.qbar,.qbar.on{border-radius:999px}.qbar.on{border-color:var(--ge)}
+/* 고객 정보 카드 */
+.sum div,.it{background:var(--glc);border:1px solid var(--ge);box-shadow:0 1px 2px rgba(28,20,80,.04),0 4px 14px rgba(28,20,80,.05)}
+.sum div{border-radius:20px}.it{border-radius:22px}
+.it.op{border-color:transparent;box-shadow:0 0 0 1.5px var(--pri),0 8px 24px rgba(54,23,206,.12)}
+.alert{border-radius:999px;padding:12px 16px}
+.tg,.dd{border-radius:999px;padding:3px 9px}
+/* 아래 메뉴 막대: 고른 메뉴로 유리 방울이 미끄러짐 */
+.fbar{border-radius:999px;padding:5px;--i:0;background:color-mix(in srgb,var(--card) 66%,transparent)}
+.fbar button{position:relative;border-radius:999px;background:none!important;transition:color .25s}
+.fbar::before{content:'';position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 18px)/5);border-radius:999px;background:var(--lens);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.28);transform:translateX(calc(var(--i)*(100% + 2px)));transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+.fbar:has([data-t=care].on){--i:1}.fbar:has([data-t=card].on){--i:2}.fbar:has([data-t=wired].on){--i:3}
+.fbar .tab{color:color-mix(in srgb,var(--text) 78%,transparent)}.fbar .tab.on{color:var(--pri)}
+.fbar .addb{background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 80%,#fff),var(--pri))!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.6),inset 0 -1px 2px rgba(0,0,0,.12)}
+/* 시트: 화면에서 살짝 떠 있는 유리판 */
+.sheet{left:6px;right:6px;bottom:6px;max-height:calc(92vh - 6px);border-radius:34px;background:var(--gls);border:1px solid var(--ge);-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);transform:translateY(calc(105% + 12px))}
+.sheet.on{box-shadow:var(--gi),0 0 0 100vmax rgba(18,14,44,.34)}#pSheet.on{box-shadow:var(--gi),0 14px 44px rgba(18,14,44,.3)}
+.pdim,.cmenu{background:rgba(18,14,44,.28)}
+body.kb .sheet.on{left:0;right:0;background:var(--card);border-color:transparent;border-radius:26px 26px 0 0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.sticky{background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border-top-color:transparent}
+.grab{width:36px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--sub) 45%,transparent)}
+.x,.pk-top .back,.calh .mb,.rp-top .mb,.ce-nav .mb{border-radius:50%!important;width:40px!important;height:40px!important;flex:none;border:1px solid var(--ge)!important;background:var(--gl)!important;box-shadow:var(--gi),0 1px 6px rgba(28,20,80,.13)}
+/* 시트 안: 둥근 캡슐 버튼과 부드러운 칸 */
+.btn,.ixb,.biob,.bioo .bp,.seg2 button,.seg2{border-radius:999px}
+.btn.p,.bioo .bp{background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 84%,#fff),var(--pri));box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 6px 16px rgba(54,23,206,.22)}
+.btn.n{background:var(--fld)}.btn.s,.btn.g,.btn.r,.ixb{box-shadow:inset 0 1px 1px rgba(255,255,255,.55)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.s,:root:not([data-theme="light"]) .btn.g,:root:not([data-theme="light"]) .btn.r,:root:not([data-theme="light"]) .ixb{box-shadow:inset 0 1px 1px rgba(255,255,255,.1)}}
+:root[data-theme="dark"] .btn.s,:root[data-theme="dark"] .btn.g,:root[data-theme="dark"] .btn.r,:root[data-theme="dark"] .ixb{box-shadow:inset 0 1px 1px rgba(255,255,255,.1)}
+.inp,.phw,.opt,.insb,.pickb,.dl,.endbox,.confirm,.warnbox{border-radius:16px}
+.inp,.phw,.opt,.insb{background-color:var(--fld);border-color:transparent}.phw .inp{background:transparent}.inp:focus,.phw:focus-within{border-color:var(--pri)}.phw .inp:focus{border-color:transparent}
+.opt.on,.insb.on{background-color:var(--pri-bg);border-color:var(--pri)}
+.dl{background:color-mix(in srgb,var(--card) 55%,transparent)}
+.qbar .srch{background:transparent}
+.cm-g{border-radius:30px;background:var(--gls)}.cm-row a,.cm-row button{border-radius:22px}
+.lk .ic{border-radius:20px;box-shadow:inset 0 1px 2px rgba(255,255,255,.6),0 8px 22px rgba(54,23,206,.28)}
+.toast{background:var(--gls);color:var(--text);font-weight:600}
+.cm-t{padding:16px 14px 12px}.cm-n .cm-l{left:18px}
+/* 시트가 열리면 아래 메뉴 막대는 비켜 줌 */
+.fbar{transition:transform .32s cubic-bezier(.3,.8,.3,1),opacity .2s}body:has(.sheet.on) .fbar{transform:translate(-50%,130%);opacity:0;pointer-events:none}
+.mon:has(.qbar.on)>*{transition:opacity .15s}.mon:has(.qbar.on)>.qbar{transition:width .3s cubic-bezier(.3,.8,.3,1)}.mon:has(.qbar.on)>:not(.qbar){opacity:0;pointer-events:none}
+#rSheet .btn{padding-left:8px;padding-right:8px;font-size:14.5px;letter-spacing:-.3px}
+/* 누르는 느낌 */
+.fbar button,.allb,.mon .hb,.x,.btn,.ixb,.pk-top .back,.calh .mb,.cm-row a,.cm-row button{transition:transform .22s cubic-bezier(.3,1.5,.5,1),color .25s,opacity .2s}
+.fbar button:active,.allb:active,.mon .hb:active,.x:active,.btn:active,.ixb:active,.pk-top .back:active,.calh .mb:active,.cm-row a:active,.cm-row button:active{transform:scale(.95)}
+@media (max-width:385px){.mon .hb.ib{width:36px;height:36px}.mnav .mb{width:20px}}
+/* 아이폰 '투명도 줄이기'·'대비 증가'를 켠 경우 불투명하게 */
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){:root{--gl:var(--card);--gls:var(--card);--glc:var(--card);--ge:var(--line);--gf:none}.sticky,.dl{background:var(--card)}body::before,.lock::before,.bioo::before{display:none}}
+/* 이 앱에만 있는 요소 */
+.store,.pinb,.shb,.busy,.stbtn,.offbtn{background:var(--gl);border:1px solid var(--ge);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf);box-shadow:var(--gi),0 1px 6px rgba(28,20,80,.1)}
+.busy,.toast{background:var(--gls);color:var(--text)}.store,.pinb,.shb{min-height:38px}.store.has{border-color:var(--ge);background:var(--gl)}.stbtn{border-color:var(--ge)}
+.homeb{color:var(--pri)}.homeb,.pinc{background:var(--pri-bg);border-radius:999px;box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}
+.card,.ag{background:var(--glc);border:1px solid var(--ge);border-radius:24px;box-shadow:0 1px 2px rgba(28,20,80,.04),0 6px 18px rgba(28,20,80,.06)}.today-card{border-color:var(--pri);box-shadow:0 0 0 .5px var(--pri),0 8px 24px rgba(54,23,206,.1)}
+.it{overflow:visible}.it:active{background:var(--pri-bg)}.st,.today-btn{border-radius:999px}.today-btn{padding:7px 12px}
+.nav,.calbtn,.cn2{border-radius:50%;border:1px solid var(--ge);background:var(--gl);box-shadow:var(--gi),0 1px 6px rgba(28,20,80,.13);padding:0;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}.nav:active,.calbtn:active,.cn2:active,.pad button:active,.store:active,.addin:active{transform:scale(.94)}
+.tile,.pair>div,.rows,.mc,.dv,.dvm,.pl,.col,.cc,.sopt,.picked,.selhd,.gh,.cal,.cinfo,.nodev,.manual{border-radius:16px}.ps{border-radius:16px}
+.tile{background:color-mix(in srgb,var(--card) 45%,transparent)}.tile.u{background:var(--fld);border-color:transparent}
+.cnt button,.step button{border-radius:50%;width:26px;height:26px;border-color:var(--ge);background:var(--gl);box-shadow:var(--gi),0 1px 4px rgba(28,20,80,.14)}
+.addin,.sg,.lockbar button,.cap,.chip,.pickb.set{border-radius:999px}.pickb.set{border-radius:18px}.cap{border-radius:14px}.addin{border-radius:999px}
+.sg.on{box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}.btn{transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .2s}
+.lockbar{border-radius:20px}
+.pad button{width:72px;height:72px;margin:0 auto;border-radius:50%;border:1px solid var(--ge);background:var(--gl);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf);box-shadow:var(--gi),0 4px 14px rgba(28,20,80,.1);transition:transform .2s cubic-bezier(.3,1.5,.5,1)}.pad{max-width:280px;margin:0 auto}
+.pad button.fn{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.capview{background:rgba(18,14,44,.4)}.capin{background:var(--gls);border:1px solid var(--ge);border-radius:30px;-webkit-backdrop-filter:blur(34px) saturate(180%);backdrop-filter:blur(34px) saturate(180%);box-shadow:var(--gi),0 14px 44px rgba(18,14,44,.3)}.caph button{border-radius:50%;background:var(--gl);box-shadow:var(--gi),0 1px 6px rgba(28,20,80,.13)}
+.spk button{border-radius:26px;border-color:var(--ge);background:var(--gl);box-shadow:var(--gi),0 2px 10px rgba(28,20,80,.1)}
+.btn.rdy{border-radius:999px}
+button.biob{border-radius:999px}.bioo .bp.bp{border-radius:999px}
+.fbar:has([data-f=done].on){--i:1}.fbar:has([data-f=cancel].on){--i:2}.fbar:has([data-f=dev].on){--i:3}
+.head:has(.qbar.on)>:not(.qbar):not(:has(.qbar)),.hbtns:has(.qbar.on)>:not(.qbar){opacity:0;pointer-events:none}
+</style>
 <div class="lock" id="lock">
   <div class="lk">
     <div class="lk-t" id="lkT">예약 목록</div>
