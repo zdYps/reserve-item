@@ -10,6 +10,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f4f5f8">
+<script>
+/* 다크 모드: 직접 켜고 끈 적이 없으면 휴대폰 설정을 따라가요. 그리기 전에 먼저 적용해 깜빡임을 막아요 */
+(function(){
+  var R=document.documentElement,K="rsv.theme",mq=matchMedia("(prefers-color-scheme:dark)"),pick="";
+  function saved(){try{var v=localStorage.getItem(K);return v==="dark"||v==="light"?v:""}catch(e){return pick}}
+  function isDark(){var t=R.getAttribute("data-theme");return t?t==="dark":mq.matches}
+  function sync(){
+    var want=pick||saved();if(want&&R.getAttribute("data-theme")!==want)R.setAttribute("data-theme",want);
+    var d=isDark(),c=document.querySelector("meta[name=theme-color]"),b=document.getElementById("darkBtn");
+    if(c)c.content=d?"#15161b":"#f4f5f8";if(b)b.setAttribute("aria-checked",d?"true":"false");
+  }
+  window.darkMode={sync:sync,toggle:function(){pick=isDark()?"light":"dark";try{localStorage.setItem(K,pick)}catch(e){}sync()}};
+  sync();new MutationObserver(sync).observe(R,{attributes:true,attributeFilter:["data-theme"]});
+  if(mq.addEventListener)mq.addEventListener("change",sync);
+})();
+</script>
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="googlebot" content="noindex, nofollow">
 <style>
@@ -46,8 +62,9 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 </style>
 <div class="wrap">
   <header class="head">
-    <h1><button type="button" class="ttl" id="ttl" aria-expanded="false" aria-controls="pinYes">예약 목록</button></h1>
+    <h1><button type="button" class="ttl" id="ttl" aria-expanded="false" aria-controls="pinYes darkBtn">예약 목록</button></h1>
     <button type="button" class="pinc" id="pinYes" hidden>🔒 PIN 변경</button>
+    <button type="button" class="darkb" id="darkBtn" role="switch" aria-checked="false" aria-label="다크 모드" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><i></i></button>
     <span class="hsp"></span>
     <span class="sync" id="sync" hidden><i></i><span id="syncT">불러오는 중…</span></span>
     <span class="hbtns"><button class="pinb homeb" id="homeBtn" hidden>＋ 홈 화면</button><span class="qsp" aria-hidden="true"></span><div class="qbar" id="qBar"><input class="srch" id="q" name="search-list" type="search" role="searchbox" aria-label="예약 목록 검색" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" tabindex="-1"><button type="button" class="sib" id="qBtn" aria-label="검색" aria-expanded="false" aria-controls="q"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button></div></span>
@@ -562,6 +579,15 @@ body{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
 .r4{display:flex;align-items:center;gap:8px;margin-top:8px;padding-right:26px;font-size:12.5px;color:var(--sub);min-height:22px}
 /* 목록이 비었을 때 안내는 화면 정가운데 */
 #list>.empty:only-child{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);padding:0 24px;pointer-events:none}
+/* 제목을 누르면 'PIN 변경' 옆에 나오는 다크 모드 토글 */
+.darkb{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 5px 0 10px;border:none;border-radius:999px;background:var(--pri-bg);color:var(--sub);box-shadow:inset 0 1px 1px rgba(255,255,255,.5);animation:pinIn .18s ease-out}
+.darkb[hidden]{display:none}.pinc{box-shadow:inset 0 1px 1px rgba(255,255,255,.5)}
+.darkb i{position:relative;width:38px;height:22px;border-radius:999px;background:color-mix(in srgb,var(--sub) 34%,transparent);transition:background .2s}
+.darkb i::after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+.darkb[aria-checked=true]{color:var(--pri)}.darkb[aria-checked=true] i{background:var(--pri)}.darkb[aria-checked=true] i::after{transform:translateX(16px)}.darkb[aria-checked=true] svg{fill:currentColor}
+:root[data-theme="dark"] :is(.pinc,.darkb){box-shadow:inset 0 1px 1px rgba(255,255,255,.12)}
+/* 나와 있는 동안에는 자리가 겹치지 않게 '홈 화면' 버튼을 잠시 숨김 */
+.head.tip{gap:8px}.head.tip .homeb,.head.tip .sync{display:none}
 </style>
 <div class="lock" id="lock">
   <div class="lk">
@@ -1692,9 +1718,10 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Backspace')$('lkPad').querySelector('[data-k="b"]').click();
 });
 /* 제목 '예약 목록'을 누르면 바로 오른쪽에 'PIN 변경'이 작게 나타남 (숨은 메뉴) */
-const pinTip=on=>{$('pinYes').hidden=!on;$('ttl').setAttribute('aria-expanded',on)};
+const pinTip=on=>{$('pinYes').hidden=$('darkBtn').hidden=!on;$('ttl').closest('.head').classList.toggle('tip',on);$('ttl').setAttribute('aria-expanded',on)};
 $('ttl').onclick=()=>pinTip($('pinYes').hidden);
-document.addEventListener('pointerdown',e=>{if(!$('pinYes').hidden&&!e.target.closest('#ttl,#pinYes'))pinTip(false)});
+document.addEventListener('pointerdown',e=>{if(!$('pinYes').hidden&&!e.target.closest('#ttl,#pinYes,#darkBtn'))pinTip(false)});
+$('darkBtn').onclick=()=>darkMode.toggle();darkMode.sync();
 $('pinYes').onclick=async()=>{
   pinTip(false);
   try{const r=await api('status',{});closeSheets();$('lock').hidden=false;lkMode(r.hasAdmin?'admin':'aset')}
